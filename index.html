@@ -165,8 +165,8 @@ const $=id=>document.getElementById(id);
 const SANS='"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif';
 const MIN='"Hiragino Mincho ProN","Noto Serif JP","Yu Mincho",serif';
 const KINDS={
-  kippu:{name:'きっぷ',w:1200,h:640,wide:true,a:'どこから',b:'どこへ',pa:'東京',pb:'京都'},
-  pass:{name:'搭乗券',w:1200,h:560,wide:true,a:'出発',b:'到着',pa:'羽田',pb:'那覇'},
+  kippu:{name:'きっぷ',w:1200,h:800,wide:true,a:'どこから',b:'どこへ',pa:'東京',pb:'京都'},
+  pass:{name:'搭乗券',w:1200,h:600,wide:true,a:'出発',b:'到着',pa:'羽田',pb:'那覇'},
   museum:{name:'入場券',w:760,h:1240,a:'場所',b:'見たもの',pa:'上野の美術館',pb:'印象派展'},
   meal:{name:'食券',w:760,h:1080,a:'お店',b:'食べたもの',pa:'駅前の食堂',pb:'しょうゆラーメン'}
 };
@@ -205,11 +205,16 @@ function wrap(c,text,x,y,max,lh,lines){
   if(out.length>lines){out.length=lines;out[lines-1]=[...out[lines-1]].slice(0,-1).join('')+'…'}
   out.forEach((l,i)=>c.fillText(l,x,y+i*lh));
 }
-function cover(c,img,x,y,w,h,pos,col){
+function cover(c,img,x,y,w,h,pos,col,scene){
   c.save();c.beginPath();c.rect(x,y,w,h);c.clip();
   if(img){const k=Math.max(w/img.width,h/img.height),iw=img.width*k,ih=img.height*k,p=(pos??50)/100;
     c.drawImage(img,x-(iw-w)*p,y-(ih-h)*p,iw,ih)}
-  else{ // 写真がないとき：線路のような山並み
+  else if(scene==='sky'){ // 写真がないとき：雲の上と翼
+    const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#0f3f9e');g.addColorStop(.62,'#7db8ee');g.addColorStop(1,'#eaf5ff');c.fillStyle=g;c.fillRect(x,y,w,h);
+    c.fillStyle='#fff';for(const [a,b,q] of [[.1,.9,.26],[.38,.96,.3],[.7,.9,.27],[1,.95,.28]]){c.beginPath();c.arc(x+w*a,y+h*b,w*q,0,7);c.fill()}
+    c.fillStyle='#d5dbe5';c.beginPath();c.moveTo(x+w,y+h*.6);c.lineTo(x+w*.2,y+h*.5);c.lineTo(x+w*.13,y+h*.42);c.lineTo(x+w*.24,y+h*.47);c.lineTo(x+w,y+h*.5);c.fill();
+    c.fillStyle=col.d;c.beginPath();c.moveTo(x+w*.2,y+h*.5);c.lineTo(x+w*.13,y+h*.42);c.lineTo(x+w*.24,y+h*.47);c.fill()}
+  else{ // 写真がないとき：山並み
     c.fillStyle=col.j;c.fillRect(x,y,w,h);c.fillStyle=col.p;
     c.beginPath();c.arc(x+w*.7,y+h*.3,Math.min(w,h)*.13,0,7);c.fill();
     c.fillStyle=col.d;c.globalAlpha=.45;c.beginPath();c.moveTo(x,y+h*.72);c.lineTo(x+w*.33,y+h*.38);c.lineTo(x+w*.62,y+h*.74);c.lineTo(x+w*.8,y+h*.56);c.lineTo(x+w,y+h*.74);c.lineTo(x+w,y+h);c.lineTo(x,y+h);c.fill();
@@ -220,6 +225,20 @@ function jimon(c,w,h,col){ // 地紋：青海波
   c.save();c.strokeStyle=col.j;c.lineWidth=1.6;c.globalAlpha=.5;const r=26;
   for(let j=0,y=0;y<h+r*2;y+=r/2,j++)for(let x=(j%2?r:0);x<w+r*2;x+=r*2)for(const q of [r,r*.62]){c.beginPath();c.arc(x,y,q,Math.PI*1.17,Math.PI*1.83);c.stroke()}
   c.restore();
+}
+const PLANE='M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z';
+const TRAIN='M12 2c-4 0-8 .5-8 4v9.5C4 17.43 5.57 19 7.5 19L6 20.5v.5h2.23l2-2H14l2 2h2v-.5L16.5 19c1.93 0 3.5-1.57 3.5-3.5V6c0-3.5-3.58-4-8-4zM7.5 17c-.83 0-1.5-.67-1.5-1.5S6.67 14 7.5 14s1.5.67 1.5 1.5S8.33 17 7.5 17zm3.5-7H6V6h5v4zm2 0V6h5v4h-5zm3.5 7c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5z';
+function icon(c,d,x,y,size,rot=0){c.save();c.translate(x,y);c.rotate(rot);c.scale(size/24,size/24);c.translate(-11.75,-12);c.fill(new Path2D(d),'evenodd');c.restore()}
+function pane(c,img,x,y,w,h,r,t,col,scene){ // 窓：外枠・くぼみ・景色
+  c.fillStyle='#eef0f4';c.beginPath();c.roundRect(x-20,y-20,w+40,h+40,r+20);c.fill();
+  c.fillStyle='#aab1bf';c.beginPath();c.roundRect(x-8,y-8,w+16,h+16,r+8);c.fill();
+  c.save();c.beginPath();c.roundRect(x,y,w,h,r);c.clip();cover(c,img,x,y,w,h,t.pos,col,scene);
+  c.strokeStyle='rgba(0,0,0,.35)';c.lineWidth=12;c.beginPath();c.roundRect(x,y,w,h,r);c.stroke();c.restore();
+}
+function rail(c,x1,x2,y,col,from){ // 路線図の線路と駅
+  c.fillStyle=col.i;c.fillRect(x1,y-11,x2-x1,22);c.fillStyle=col.p;
+  for(let x=x1+4;x<x2-4;x+=72)c.fillRect(x,y-7,Math.min(36,x2-4-x),14);
+  for(const x of from?[x1,x2]:[x2]){c.fillStyle=col.p;c.strokeStyle=col.i;c.lineWidth=8;c.beginPath();c.arc(x,y,19,0,7);c.fill();c.stroke()}
 }
 const fdate=d=>d?d.split('-').map((v,i)=>i?+v:v).join('.'):'';
 const no=t=>'No.'+String(t.no||1).padStart(4,'0');
@@ -234,31 +253,52 @@ function render(cv,t,img){
   const ink=C.i,A=t.a||'',B=t.b||'';
   c.textBaseline='alphabetic';c.fillStyle=C.p;c.fillRect(0,0,w,h);jimon(c,w,h,C);
   if(t.kind==='kippu'){
-    cover(c,img,w-430,0,430,h,t.pos,C);
-    c.fillStyle=C.d;c.fillRect(0,0,w-430,16);
-    c.fillStyle=ink;c.font=`600 30px ${SANS}`;c.fillText('思い出乗車券',52,82);
-    if(A){fit(c,A,52,196,560,76,40,SANS);const y=228;c.strokeStyle=C.l;c.fillStyle=C.l;c.lineWidth=7;c.beginPath();c.moveTo(56,y);c.lineTo(56,y+46);c.stroke();c.beginPath();c.moveTo(38,y+40);c.lineTo(74,y+40);c.lineTo(56,y+66);c.fill();c.fillStyle=ink}
-    fit(c,B,52,A?416:320,650,A?104:130,46,SANS,800);
-    if(t.memo){c.font=`600 30px ${MIN}`;wrap(c,t.memo,52,A?492:420,650,42,2)}
-    c.font=`600 28px ${SANS}`;c.fillText(fdate(t.date),52,h-38);
-    if(t.who){const x=250;fit(c,t.who+'と',x,h-38,250,28,20,SANS,600)}
-    c.fillStyle=C.r;c.textAlign='right';c.font=`600 28px ${SANS}`;c.fillText(no(t),w-462,h-38);c.textAlign='left';
-    cut(c,w,h,[],10);
+    const [Y,M,D]=(t.date||'').split('-').map(Number);
+    c.fillStyle=C.d;c.fillRect(0,0,w,92);
+    c.fillStyle='#fff';icon(c,TRAIN,72,47,56);c.font=`800 42px ${SANS}`;c.fillText('乗　車　券',118,62);
+    c.textAlign='right';c.font=`700 30px ${SANS}`;c.fillText(no(t),w-52,58);
+    c.fillStyle=ink;
+    if(A){fit(c,B,w-56,222,470,112,44,SANS,800);c.textAlign='left';fit(c,A,56,222,470,112,44,SANS,800);
+      c.beginPath();c.moveTo(566,150);c.lineTo(638,184);c.lineTo(566,218);c.fill();rail(c,75,w-75,284,C,true)}
+    else{c.textAlign='left';const m=fit(c,B,56,226,840,124,54,SANS,800);if(B){c.font=`700 52px ${SANS}`;c.fillText('ゆき',56+m+24,226)}rail(c,0,w-75,284,C,false)}
+    pane(c,img,660,364,464,364,52,t,C);
+    c.fillStyle=ink;if(M){fit(c,`${M}月${D}日`,56,412,540,74,50,SANS,800);c.font=`600 30px ${SANS}`;c.fillText(`${Y}年　一日限り有効`,56,464)}
+    if(t.who)fit(c,t.who+'と乗車',56,530,540,36,24,SANS,700);
+    if(t.memo){c.font=`600 32px ${MIN}`;wrap(c,t.memo,56,t.who?590:544,540,46,3)}
+    c.strokeStyle=ink;c.lineWidth=3;c.strokeRect(57,706,226,46);c.font=`700 30px ${SANS}`;c.fillText('下車前途無効',80,740);
+    cut(c,w,h,[],14);
   }else if(t.kind==='pass'){
-    const s=900;cover(c,img,0,0,330,h,t.pos,C);
-    c.fillStyle=C.d;c.fillRect(330,0,w-330,84);
-    c.fillStyle='#fff';c.font=`700 32px ${SANS}`;c.fillText('搭乗券',372,54);c.fillText('控え',s+34,54);
-    c.fillStyle=C.l;c.font=`700 24px ${SANS}`;c.fillText('出発',372,146);c.fillText('到着',650,146);
-    c.fillStyle=ink;fit(c,A||'―',372,222,190,70,30,SANS,800);fit(c,B||'―',650,222,220,70,30,SANS,800);
-    c.fillStyle=C.l;c.beginPath();c.moveTo(584,178);c.lineTo(626,200);c.lineTo(584,222);c.lineTo(594,200);c.fill();
-    c.fillStyle=C.l;c.font=`700 24px ${SANS}`;c.fillText('日付',372,300);c.fillText('同行者',650,300);
-    c.fillStyle=ink;fit(c,fdate(t.date),372,346,250,38,26,SANS);fit(c,t.who||'ひとり',650,346,220,38,24,SANS);
-    c.font=`600 30px ${MIN}`;if(t.memo)wrap(c,t.memo,372,426,490,42,3);
-    perf(c,s,30,s,h-30,C.i);
-    c.fillStyle=ink;fit(c,B||'―',s+34,190,240,58,26,SANS,800);
-    c.font=`600 28px ${SANS}`;c.fillText(fdate(t.date),s+34,246);c.fillStyle=C.r;c.fillText(no(t),s+34,292);
-    c.fillStyle=ink;let x=s+34,n=((t.no||1)*7919+17)>>>0;while(x<w-44){n=(n*1103515245+12345)>>>0;const b=3+(n>>16)%4*3;c.fillRect(x,340,b,h-390);x+=b+4+(n>>20)%3*3}
-    cut(c,w,h,[[s,0,20],[s,h,20]],22);
+    const s=900,F='TH '+String(t.no||1).padStart(3,'0'),MONO=`"SF Mono",Menlo,"Roboto Mono",${SANS}`;
+    c.fillStyle=C.p;c.fillRect(0,0,w,h);
+    c.save();c.globalAlpha=.55;c.strokeStyle=C.j;c.lineWidth=1.5;for(let x=-h;x<w;x+=18){c.beginPath();c.moveTo(x,h);c.lineTo(x+h*.6,0);c.stroke()}c.restore();
+    c.save();c.globalAlpha=.4;c.fillStyle=C.j;icon(c,PLANE,650,400,460,Math.PI*.32);c.restore();
+    c.fillStyle='#d9dde5';c.fillRect(0,92,322,h);
+    c.fillStyle=C.d;c.fillRect(0,0,w,92);
+    pane(c,img,48,142,226,404,108,t,C,'sky');
+    c.fillStyle='#fff';icon(c,PLANE,62,46,58,Math.PI/2);c.font=`800 38px "Helvetica Neue",Arial,${SANS}`;c.fillText('BOARDING PASS',108,60);
+    c.font=`700 28px ${SANS}`;c.fillText('搭乗券',456,57);
+    c.fillText('搭乗券 控え',s+34,57);
+    const lab=(x,y,e,j)=>{c.fillStyle=C.l;c.font=`700 21px "Helvetica Neue",Arial,${SANS}`;c.fillText(e+'  '+j,x,y);c.fillStyle=ink};
+    lab(360,144,'FROM','出発');fit(c,A||'―',360,222,204,78,30,SANS,800);
+    lab(668,144,'TO','到着');fit(c,B||'―',668,222,208,78,30,SANS,800);
+    icon(c,PLANE,615,194,70,Math.PI/2);
+    perf(c,360,258,s-36,258,C.l);
+    lab(360,304,'DATE','日付');fit(c,fdate(t.date),360,346,196,34,22,MONO);
+    lab(576,304,'FLIGHT','便名');fit(c,F,576,346,140,34,22,MONO);
+    lab(744,304,'SEAT','座席');fit(c,'窓側',744,346,130,34,22,SANS);
+    lab(360,398,'WITH','同行者');fit(c,t.who||'ひとり旅',360,440,500,36,24,SANS);
+    c.font=`600 29px ${MIN}`;if(t.memo)wrap(c,t.memo,360,496,506,40,3);
+    perf(c,s,112,s,h-30,C.i);
+    c.fillStyle=ink;fit(c,A||'―',s+34,148,232,34,22,SANS,700);icon(c,PLANE,s+52,182,40,Math.PI);
+    fit(c,B||'―',s+34,254,232,56,26,SANS,800);
+    lab(s+34,300,'DATE','日付');fit(c,fdate(t.date),s+34,336,232,32,20,MONO);
+    lab(s+34,378,'FLIGHT','便名');fit(c,F,s+34,414,130,32,20,MONO);
+    lab(s+184,378,'SEAT','');fit(c,'窓側',s+184,414,90,32,20,SANS);
+    // 搭乗券の四角いバーコード風の模様
+    c.fillStyle='#fff';c.fillRect(s+30,438,240,128);c.fillStyle='#12161f';let n=((t.no||1)*7919+17)>>>0;
+    c.fillRect(s+40,448,8,108);c.fillRect(s+252,448,8,108);
+    for(let y=448;y<556;y+=12)for(let x=s+54;x<s+248;){n=(Math.imul(n,1103515245)+12345)>>>0;const b=4+(n>>>16)%3*4;if((n>>>20)%2)c.fillRect(x,y,Math.min(b,s+248-x),12);x+=b}
+    cut(c,w,h,[[s,0,20],[s,h,20]],34);
   }else if(t.kind==='museum'){
     const s=1010;cover(c,img,0,0,w,650,t.pos,C);
     c.fillStyle=C.d;c.fillRect(0,650,w,12);
@@ -282,7 +322,12 @@ function render(cv,t,img){
     c.save();c.globalCompositeOperation='destination-out';for(let x=0;x<w;x+=24){c.beginPath();c.moveTo(x,h);c.lineTo(x+12,h-14);c.lineTo(x+24,h);c.fill()}c.restore();
     cut(c,w,h,[],4);
   }
-  if(t.punch){ // 改札ばさみの穴（凸の形）
+  if(t.punch&&t.kind==='pass'){ // 搭乗済のスタンプ
+    const X=Math.min(w-100,Math.max(100,t.punch.x*w)),Y=Math.min(h-100,Math.max(100,t.punch.y*h));
+    c.save();c.translate(X,Y);c.rotate(t.punch.r*.8-.1);c.globalAlpha=.94;c.fillStyle='#fff';c.beginPath();c.arc(0,0,84,0,7);c.fill();
+    c.strokeStyle=c.fillStyle='#d42c17';c.lineWidth=7;c.beginPath();c.arc(0,0,78,0,7);c.stroke();c.lineWidth=2.5;c.beginPath();c.arc(0,0,68,0,7);c.stroke();
+    icon(c,PLANE,0,-36,38,Math.PI/2);c.textAlign='center';c.font=`800 38px ${SANS}`;c.fillText('搭乗済',0,20);c.font=`700 19px "Helvetica Neue",Arial,sans-serif`;c.fillText('BOARDED',0,46);c.restore();
+  }else if(t.punch){ // 改札ばさみの穴（凸の形）
     c.save();c.globalCompositeOperation='destination-out';c.translate(t.punch.x*w,t.punch.y*h);c.rotate(t.punch.r);
     c.beginPath();c.moveTo(-30,26);c.lineTo(-30,-6);c.lineTo(-13,-6);c.lineTo(-13,-30);c.lineTo(13,-30);c.lineTo(13,-6);c.lineTo(30,-6);c.lineTo(30,26);c.closePath();c.fill();c.restore();
   }
@@ -307,7 +352,7 @@ async function route(){
 }
 function home(){
   const has=tickets.length>0;$('empty').hidden=has;$('filled').hidden=!has;
-  if(!has){render($('sample'),{kind:'kippu',color:'pink',a:'東京',b:'京都',date:'2026-11-23',who:'母',memo:'紅葉より、駅の立ち食いそばを覚えている。',no:1,punch:{x:.47,y:.17,r:.3}},null);return}
+  if(!has){render($('sample'),{kind:'kippu',color:'pink',a:'東京',b:'京都',date:'2026-11-23',who:'母',memo:'紅葉より、駅の立ち食いそばを覚えている。',no:1,punch:{x:.42,y:.91,r:.3}},null);return}
   if(filter&&!tickets.some(t=>t.kind===filter))filter='';
   const nb=document.createElement('b');nb.textContent=tickets.length;$('count').replaceChildren(nb,'枚の切符');
   $('chips').replaceChildren(...[['','すべて'],...Object.entries(KINDS).filter(([k])=>tickets.some(t=>t.kind===k)).map(([k,v])=>[k,v.name])].map(([k,n])=>{
@@ -329,6 +374,7 @@ function openEdit(t){
 }
 function syncEdit(){
   const K=KINDS[draft.kind];$('la').textContent=K.a;$('lb').textContent=K.b;$('a').placeholder=K.pa;$('b').placeholder=K.pb;
+  if(!draft.punch)$('issue').textContent=draft.kind==='pass'?'搭乗口へ':'改札へ';
   $('photoLab').textContent=photo?'写真をかえる':'写真をえらぶ';$('posWrap').hidden=!photo;
   document.querySelectorAll('#kinds button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===draft.kind));
   document.querySelectorAll('#cols button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===draft.color));
@@ -368,7 +414,7 @@ $('issue').onclick=()=>{
   if(!draft.b){toast(`「${KINDS[draft.kind].b}」を入れてください`);$('b').focus();return}
   if(draft.punch){keep();return}
   render($('gcv'),draft,photo);$('gate').classList.remove('done');$('gate').hidden=false;$('auto').hidden=false;
-  $('gt').textContent='はさみを入れてください';$('gp').textContent='切符の好きなところを押すと、穴があきます';$('auto').focus();
+  const air=draft.kind==='pass';$('gt').textContent=air?'搭乗スタンプをどうぞ':'はさみを入れてください';$('gp').textContent=air?'搭乗券の好きなところを押すと、印がつきます':'切符の好きなところを押すと、穴があきます';$('auto').textContent=air?'おまかせで押す':'おまかせで入れる';$('auto').focus();
 };
 async function keep(){
   if(busy)return false;busy=true;
@@ -381,12 +427,12 @@ async function keep(){
 function punch(x,y){
   if(!draft||draft.punch||busy)return;
   draft.punch={x:Math.min(.96,Math.max(.04,x)),y:Math.min(.96,Math.max(.04,y)),r:Math.random()*.9-.45};
-  render($('gcv'),draft,photo);$('gate').classList.add('done');$('auto').hidden=true;$('gt').textContent='行ってらっしゃい';$('gp').textContent='切符をしまっています';
+  render($('gcv'),draft,photo);$('gate').classList.add('done');$('auto').hidden=true;$('gt').textContent=draft.kind==='pass'?'よい空の旅を':'行ってらっしゃい';$('gp').textContent='しまっています';
   if(navigator.vibrate)navigator.vibrate(30);
   const d=draft;setTimeout(async()=>{if(draft!==d)return;if(!await keep()){d.punch=null;$('gate').hidden=true}},900);
 }
 $('gcv').onclick=e=>{const r=$('gcv').getBoundingClientRect();punch((e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height)};
-$('auto').onclick=()=>punch(.3+Math.random()*.2,.08);
+$('auto').onclick=()=>draft.kind==='pass'?punch(.11,.84):draft.kind==='kippu'?punch(.36+Math.random()*.1,.92):punch(.46+Math.random()*.2,.08);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('gate').hidden&&!draft?.punch)$('gate').hidden=true});
 
 $('back').onclick=()=>go('#');
@@ -431,7 +477,7 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 
 if(location.protocol==='https:'&&'serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 addEventListener('hashchange',route);
-const LOOK=2;
+const LOOK=3;
 async function refresh(){for(const t of tickets.filter(t=>t.look!==LOOK)){try{t.thumb=render(document.createElement('canvas'),t,await imgOf(t.photo)).toDataURL('image/png');t.look=LOOK;await tx('readwrite',s=>s.put(t))}catch(e){}}}
 load().then(refresh).catch(()=>toast('このブラウザでは切符を保存できません（プライベートモードなど）')).then(route);
 </script>
